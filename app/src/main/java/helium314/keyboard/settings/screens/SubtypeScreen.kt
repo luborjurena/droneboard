@@ -1,22 +1,15 @@
 package helium314.keyboard.settings.screens
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -32,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,15 +60,19 @@ import helium314.keyboard.latin.utils.htmlToAnnotated
 import helium314.keyboard.latin.utils.mainLayoutName
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.withHtmlLink
-import helium314.keyboard.settings.ActionRow
+import helium314.keyboard.latin.utils.AddButton
 import helium314.keyboard.latin.utils.DefaultButton
 import helium314.keyboard.latin.utils.DeleteButton
-import helium314.keyboard.settings.DropDownField
+import helium314.keyboard.latin.utils.EditButton
+import helium314.keyboard.latin.utils.TopBarDeleteButton
+import helium314.keyboard.settings.DropDownCard
 import helium314.keyboard.settings.SearchScreen
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.previewDark
-import helium314.keyboard.settings.WithSmallTitle
+import helium314.keyboard.settings.preferences.Preference
+import helium314.keyboard.settings.preferences.PreferenceCategory
+import helium314.keyboard.settings.preferences.SwitchCard
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.dialogs.LayoutEditDialog
 import helium314.keyboard.settings.dialogs.ListPickerDialog
@@ -134,154 +130,121 @@ fun SubtypeScreen(
     val customMainLayouts = LayoutUtilsCustom.getLayoutFiles(LayoutType.MAIN, ctx, currentSubtype.locale).map { it.name }
     SearchScreen(
         onClickBack = onClickBack,
-        icon = { if (currentSubtype.isAdditionalSubtype(prefs)) DeleteButton {
+        icon = { if (currentSubtype.isAdditionalSubtype(prefs)) TopBarDeleteButton {
             SubtypeUtilsAdditional.removeAdditionalSubtype(ctx, currentSubtype.toAdditionalSubtype())
             SubtypeSettings.removeEnabledSubtype(ctx, currentSubtype.toAdditionalSubtype())
             onClickBack()
         } },
-        title = { Text(currentSubtype.toAdditionalSubtype().displayName()) },
+        title = currentSubtype.toAdditionalSubtype().displayName(),
         itemContent = { },
         filteredItems = { emptyList<String>() }
     ) {
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         ) { innerPadding ->
+            // one card per setting (DESIGN.md, "App settings"), like the preference screens
             Column(
-                modifier = Modifier.verticalScroll(scrollState).padding(horizontal = 12.dp)
-                    .then(Modifier.padding(innerPadding)),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(scrollState)
+                    .then(Modifier.padding(innerPadding)).padding(top = 4.dp, bottom = 12.dp),
             ) {
                 MainLayoutRow(currentSubtype, customMainLayouts) { setCurrentSubtype(it) }
                 if (availableLocalesForScript.size > 1) {
-                    WithSmallTitle(stringResource(R.string.secondary_locale)) {
-                        ActionRow(onClick = { showSecondaryLocaleDialog = true }) {
-                            val text = getSecondaryLocales(currentSubtype.extraValues).joinToString(", ") {
-                                it.localizedDisplayName(ctx.resources)
-                            }.ifEmpty { stringResource(R.string.action_none) }
-                            Text(text, modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 10.dp)
-                            )
-                        }
+                    Preference(
+                        name = stringResource(R.string.secondary_locale),
+                        description = getSecondaryLocales(currentSubtype.extraValues).joinToString(", ") {
+                            it.localizedDisplayName(ctx.resources)
+                        }.ifEmpty { stringResource(R.string.action_none) },
+                        onClick = { showSecondaryLocaleDialog = true }
+                    )
+                }
+                PreferenceCategory(stringResource(R.string.popup_order_and_hint_source))
+                Preference(
+                    name = stringResource(R.string.popup_order),
+                    onClick = { showKeyOrderDialog = true }
+                ) {
+                    DefaultButton(currentSubtype.getExtraValueOf(ExtraValue.POPUP_ORDER) == null) {
+                        setCurrentSubtype(currentSubtype.without(ExtraValue.POPUP_ORDER))
                     }
                 }
-                WithSmallTitle(stringResource(R.string.popup_order_and_hint_source)) {
-                    ActionRow(onClick = { showKeyOrderDialog = true }) {
-                        Text(stringResource(R.string.popup_order),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 10.dp)
-                        )
-                        DefaultButton(currentSubtype.getExtraValueOf(ExtraValue.POPUP_ORDER) == null) {
-                            setCurrentSubtype(currentSubtype.without(ExtraValue.POPUP_ORDER))
-                        }
-                    }
-                    ActionRow(onClick = { showHintOrderDialog = true }) {
-                        Text(stringResource(R.string.hint_source),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 10.dp)
-                        )
-                        DefaultButton(currentSubtype.getExtraValueOf(ExtraValue.HINT_ORDER) == null) {
-                            setCurrentSubtype(currentSubtype.without(ExtraValue.HINT_ORDER))
-                        }
+                Preference(
+                    name = stringResource(R.string.hint_source),
+                    onClick = { showHintOrderDialog = true }
+                ) {
+                    DefaultButton(currentSubtype.getExtraValueOf(ExtraValue.HINT_ORDER) == null) {
+                        setCurrentSubtype(currentSubtype.without(ExtraValue.HINT_ORDER))
                     }
                 }
                 if (currentSubtype.locale.script() == ScriptUtils.SCRIPT_LATIN) {
-                    WithSmallTitle(stringResource(R.string.show_popup_keys_title)) {
-                        val explicitValue = currentSubtype.getExtraValueOf(ExtraValue.MORE_POPUPS)
-                        val value = explicitValue ?: prefs.getString(
-                            Settings.PREF_MORE_POPUP_KEYS,
-                            Defaults.PREF_MORE_POPUP_KEYS
-                        )!!
-                        ActionRow(onClick = { showMorePopupsDialog = true }) {
-                            Text(stringResource(LocaleKeyboardInfos.morePopupKeysResId(value)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 10.dp)
-                            )
-                            DefaultButton(explicitValue == null) {
-                                setCurrentSubtype(currentSubtype.without(ExtraValue.MORE_POPUPS))
-                            }
+                    val explicitValue = currentSubtype.getExtraValueOf(ExtraValue.MORE_POPUPS)
+                    val value = explicitValue ?: prefs.getString(
+                        Settings.PREF_MORE_POPUP_KEYS,
+                        Defaults.PREF_MORE_POPUP_KEYS
+                    )!!
+                    Preference(
+                        name = stringResource(R.string.show_popup_keys_title),
+                        description = stringResource(LocaleKeyboardInfos.morePopupKeysResId(value)),
+                        onClick = { showMorePopupsDialog = true }
+                    ) {
+                        DefaultButton(explicitValue == null) {
+                            setCurrentSubtype(currentSubtype.without(ExtraValue.MORE_POPUPS))
                         }
                     }
                 }
                 if (LocaleKeyboardInfos.hasLocalizedNumberRow(currentSubtype.locale, ctx)) {
                     val checked = currentSubtype.getExtraValueOf(ExtraValue.LOCALIZED_NUMBER_ROW)?.toBoolean()
-                    WithSmallTitle(stringResource(R.string.number_row)) {
-                        ActionRow {
-                            Text(stringResource(R.string.localized_number_row),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 10.dp)
-                            )
-                            Switch(
-                                checked = checked ?: prefs.getBoolean(
-                                    Settings.PREF_LOCALIZED_NUMBER_ROW,
-                                    Defaults.PREF_LOCALIZED_NUMBER_ROW
-                                ),
-                                onCheckedChange = {
-                                    setCurrentSubtype(currentSubtype.with(ExtraValue.LOCALIZED_NUMBER_ROW, it.toString()))
-                                }
-                            )
-                            DefaultButton(checked == null) {
-                                setCurrentSubtype(currentSubtype.without(ExtraValue.LOCALIZED_NUMBER_ROW))
-                            }
+                    val current = checked ?: prefs.getBoolean(
+                        Settings.PREF_LOCALIZED_NUMBER_ROW,
+                        Defaults.PREF_LOCALIZED_NUMBER_ROW
+                    )
+                    fun setChecked(value: Boolean) =
+                        setCurrentSubtype(currentSubtype.with(ExtraValue.LOCALIZED_NUMBER_ROW, value.toString()))
+                    SwitchCard(
+                        name = stringResource(R.string.number_row),
+                        description = stringResource(R.string.localized_number_row),
+                        checked = current,
+                        onCheckedChange = { setChecked(it) }
+                    ) {
+                        DefaultButton(checked == null) {
+                            setCurrentSubtype(currentSubtype.without(ExtraValue.LOCALIZED_NUMBER_ROW))
                         }
                     }
                 }
-                HorizontalDivider()
-                Text(
-                    stringResource(R.string.settings_screen_secondary_layouts),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                PreferenceCategory(stringResource(R.string.settings_screen_secondary_layouts))
                 LayoutType.entries.forEach { type ->
                     if (type == LayoutType.MAIN) return@forEach
-                    WithSmallTitle(stringResource(type.displayNameId)) {
-                        val explicitLayout = currentSubtype.layoutName(type)
-                        val layout = explicitLayout ?: Settings.readDefaultLayoutName(type, prefs)
-                        val defaultLayouts = LayoutUtils.getAvailableLayouts(type, ctx)
-                        val customLayouts = LayoutUtilsCustom.getLayoutFiles(type, ctx).map { it.name }
-                        DropDownField(
-                            items = defaultLayouts + customLayouts,
-                            selectedItem = layout,
-                            onSelected = {
-                                setCurrentSubtype(currentSubtype.withLayout(type, it))
-                            },
-                            extraButton = {
-                                DefaultButton(explicitLayout == null) {
-                                    setCurrentSubtype(currentSubtype.withoutLayout(type))
-                                }
-                            },
-                        ) {
-                            val displayName =
-                                if (LayoutUtilsCustom.isCustomLayout(it)) LayoutUtilsCustom.getDisplayName(it)
-                                else it.getStringResourceOrName("layout_", ctx)
-                            var showLayoutEditDialog by remember { mutableStateOf(false) }
-                            Row(
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(displayName)
-                                if (LayoutUtilsCustom.isCustomLayout(it))
-                                    IconButton({
-                                        showLayoutEditDialog = true
-                                    }) {
-                                        Icon(
-                                            painterResource(R.drawable.ic_edit),
-                                            stringResource(R.string.edit_layout)
-                                        )
-                                    }
+                    val explicitLayout = currentSubtype.layoutName(type)
+                    val layout = explicitLayout ?: Settings.readDefaultLayoutName(type, prefs)
+                    val defaultLayouts = LayoutUtils.getAvailableLayouts(type, ctx)
+                    val customLayouts = LayoutUtilsCustom.getLayoutFiles(type, ctx).map { it.name }
+                    var editedLayout: String? by remember { mutableStateOf(null) }
+                    DropDownCard(
+                        title = stringResource(type.displayNameId),
+                        items = defaultLayouts + customLayouts,
+                        selectedItem = layout,
+                        onSelected = {
+                            setCurrentSubtype(currentSubtype.withLayout(type, it))
+                        },
+                        itemLabel = {
+                            if (LayoutUtilsCustom.isCustomLayout(it)) LayoutUtilsCustom.getDisplayName(it)
+                            else it.getStringResourceOrName("layout_", ctx)
+                        },
+                        itemActions = {
+                            if (LayoutUtilsCustom.isCustomLayout(it))
+                                EditButton(contentDescription = stringResource(R.string.edit_layout)) { editedLayout = it }
+                        },
+                        extraButton = {
+                            DefaultButton(explicitLayout == null) {
+                                setCurrentSubtype(currentSubtype.withoutLayout(type))
                             }
-                            if (showLayoutEditDialog)
-                                LayoutEditDialog(
-                                    onDismissRequest = { showLayoutEditDialog = false },
-                                    layoutType = type,
-                                    initialLayoutName = it,
-                                    isNameValid = null
-                                )
-                        }
+                        },
+                    )
+                    editedLayout?.let {
+                        LayoutEditDialog(
+                            onDismissRequest = { editedLayout = null },
+                            layoutType = type,
+                            initialLayoutName = it,
+                            isNameValid = null
+                        )
                     }
                 }
             }
@@ -403,14 +366,16 @@ private fun MainLayoutRow(
     setCurrentSubtype: (SettingsSubtype) -> Unit,
 ) {
     val ctx = LocalContext.current
-    WithSmallTitle(stringResource(R.string.keyboard_layout_set)) {
+    run {
         val appLayouts = LayoutUtils.getAvailableLayouts(LayoutType.MAIN, ctx, currentSubtype.locale)
         var showAddLayoutDialog by remember { mutableStateOf(false) }
         var showLayoutEditDialog: Pair<String, String?>? by remember { mutableStateOf(null) }
         val layoutPicker = layoutFilePicker { content, name ->
             showLayoutEditDialog = (name ?: "new layout") to content
         }
-        DropDownField(
+        var layoutToDelete: String? by remember { mutableStateOf(null) }
+        DropDownCard(
+            title = stringResource(R.string.keyboard_layout_set),
             items = appLayouts + customLayouts,
             selectedItem = currentSubtype.mainLayoutName() ?: SubtypeLocaleUtils.QWERTY,
             onSelected = { layout ->
@@ -420,45 +385,36 @@ private fun MainLayoutRow(
                     setCurrentSubtype(currentSubtype.withoutLayout(LayoutType.MAIN))
                 else setCurrentSubtype(currentSubtype.withLayout(LayoutType.MAIN, layout))
             },
+            itemLabel = { SubtypeLocaleUtils.getLayoutDisplayNameInSystemLocale(it, currentSubtype.locale) },
+            itemActions = {
+                EditButton(contentDescription = stringResource(R.string.edit_layout)) { showLayoutEditDialog = it to null }
+                if (it in customLayouts)
+                    DeleteButton { layoutToDelete = it }
+            },
             extraButton = {
-                IconButton({ showAddLayoutDialog = true })
-                { Icon(painterResource(R.drawable.ic_plus), stringResource(R.string.button_title_add_custom_layout)) }
+                AddButton(stringResource(R.string.button_title_add_custom_layout)) { showAddLayoutDialog = true }
             }
-        ) {
-            var showLayoutDeleteDialog by remember { mutableStateOf(false) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.widthIn(min = 200.dp).fillMaxWidth()
-            ) {
-                Text(SubtypeLocaleUtils.getLayoutDisplayNameInSystemLocale(it, currentSubtype.locale))
-                Row (verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ showLayoutEditDialog = it to null }) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit_layout)) }
-                    if (it in customLayouts)
-                        IconButton({ showLayoutDeleteDialog = true }) { Icon(painterResource(R.drawable.ic_bin), stringResource(R.string.delete)) }
-                }
-            }
-            if (showLayoutDeleteDialog) {
-                val others = SubtypeSettings.getAdditionalSubtypes().filter { st -> st.mainLayoutName() == it }
-                    .any { st -> st.toSettingsSubtype() != currentSubtype }
-                ConfirmationDialog(
-                    onDismissRequest = { showLayoutDeleteDialog = false },
-                    confirmButtonText = stringResource(R.string.delete),
-                    title = { Text(stringResource(R.string.delete_layout, LayoutUtilsCustom.getDisplayName(it))) },
-                    content = { if (others) Text(stringResource(R.string.layout_in_use)) },
-                    onConfirmed = {
-                        if (it == currentSubtype.mainLayoutName()) {
-                            // similar to what is done in SubtypeSettings.onRenameLayout
-                            val defaultLayout = SubtypeSettings.getResourceSubtypesForLocale(currentSubtype.locale).firstOrNull()?.mainLayoutName()
-                            val newSubtype = if (defaultLayout == null) currentSubtype.withoutLayout(LayoutType.MAIN)
-                                else currentSubtype.withLayout(LayoutType.MAIN, defaultLayout)
-                            setCurrentSubtype(newSubtype)
-                        }
-                        LayoutUtilsCustom.deleteLayout(it, LayoutType.MAIN, ctx)
-                        (ctx.getActivity() as? SettingsActivity)?.prefChanged()
+        )
+        layoutToDelete?.let { layout ->
+            val others = SubtypeSettings.getAdditionalSubtypes().filter { st -> st.mainLayoutName() == layout }
+                .any { st -> st.toSettingsSubtype() != currentSubtype }
+            ConfirmationDialog(
+                onDismissRequest = { layoutToDelete = null },
+                confirmButtonText = stringResource(R.string.delete),
+                title = { Text(stringResource(R.string.delete_layout, LayoutUtilsCustom.getDisplayName(layout))) },
+                content = { if (others) Text(stringResource(R.string.layout_in_use)) },
+                onConfirmed = {
+                    if (layout == currentSubtype.mainLayoutName()) {
+                        // similar to what is done in SubtypeSettings.onRenameLayout
+                        val defaultLayout = SubtypeSettings.getResourceSubtypesForLocale(currentSubtype.locale).firstOrNull()?.mainLayoutName()
+                        val newSubtype = if (defaultLayout == null) currentSubtype.withoutLayout(LayoutType.MAIN)
+                            else currentSubtype.withLayout(LayoutType.MAIN, defaultLayout)
+                        setCurrentSubtype(newSubtype)
                     }
-                )
-            }
+                    LayoutUtilsCustom.deleteLayout(layout, LayoutType.MAIN, ctx)
+                    (ctx.getActivity() as? SettingsActivity)?.prefChanged()
+                }
+            )
         }
         if (showLayoutEditDialog != null) {
             val layoutName = showLayoutEditDialog!!.first

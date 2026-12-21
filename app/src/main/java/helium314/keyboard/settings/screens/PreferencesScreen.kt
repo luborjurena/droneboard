@@ -55,7 +55,14 @@ fun PreferencesScreen(
         Settings.PREF_ENTER_KEY_DELAY,
         Settings.PREF_SHOW_HINTS,
         if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS))
+            Settings.PREF_SHOW_SYMBOL_HINTS else null,
+        if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS))
             Settings.PREF_POPUP_KEYS_HINT_ORDER else null,
+        if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS))
+            Settings.PREF_FLICK_SYMBOLS else null,
+        if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)
+            && prefs.getBoolean(Settings.PREF_FLICK_SYMBOLS, Defaults.PREF_FLICK_SYMBOLS))
+            Settings.PREF_FLICK_SENSITIVITY else null,
         Settings.PREF_POPUP_KEYS_ORDER,
         Settings.PREF_SHOW_POPUP_HINTS,
         Settings.PREF_SHOW_TLD_POPUP_KEYS,
@@ -134,6 +141,22 @@ fun createPreferencesSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_SHOW_HINTS, R.string.show_hints, R.string.show_hints_summary) {
         SwitchPreference(it, Defaults.PREF_SHOW_HINTS) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_SHOW_SYMBOL_HINTS, R.string.show_symbol_hints, R.string.show_symbol_hints_summary) {
+        SwitchPreference(it, Defaults.PREF_SHOW_SYMBOL_HINTS) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_FLICK_SYMBOLS, R.string.flick_symbols, R.string.flick_symbols_summary) {
+        SwitchPreference(it, Defaults.PREF_FLICK_SYMBOLS)
+    },
+    Setting(context, Settings.PREF_FLICK_SENSITIVITY, R.string.flick_sensitivity) {
+        val items = listOf(
+            stringResource(R.string.flick_sensitivity_low) to 1,
+            stringResource(R.string.flick_sensitivity_medium_low) to 2,
+            stringResource(R.string.flick_sensitivity_normal) to 3,
+            stringResource(R.string.flick_sensitivity_medium_high) to 4,
+            stringResource(R.string.flick_sensitivity_high) to 5,
+        )
+        ListPreference(it, items, Defaults.PREF_FLICK_SENSITIVITY)
     },
     Setting(context, Settings.PREF_POPUP_KEYS_HINT_ORDER, R.string.hint_source) {
         ReorderSwitchPreference(it, Defaults.PREF_POPUP_KEYS_HINT_ORDER)

@@ -53,6 +53,7 @@ object Defaults {
     @JvmField
     val PREF_THEME_COLORS_NIGHT = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) KeyboardTheme.THEME_DYNAMIC else KeyboardTheme.THEME_DARK
     const val PREF_THEME_KEY_BORDERS = true
+    const val PREF_KEY_BOTTOM_EDGE = true
     @JvmField
     val PREF_THEME_DAY_NIGHT = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
     const val PREF_CUSTOM_ICON_NAMES = ""
@@ -64,6 +65,7 @@ object Defaults {
     const val PREF_DICTATION_USE_BLUETOOTH_MIC = true
     const val PREF_DICTATION_BACKSPACE_UNDO = false
     const val PREF_DICTATION_SEND_PERSONAL_WORDS = true
+    const val PREF_DICTATION_RECOGNIZER = "" // Offline Speech to Text; else a recognition service's flattened name
     const val PREF_SUGGEST_EMOJIS = true
     const val PREF_INLINE_EMOJI_SEARCH = true
     const val PREF_SHOW_EMOJI_DESCRIPTIONS = true
@@ -174,6 +176,9 @@ object Defaults {
     const val PREF_POPUP_KEYS_ORDER = POPUP_KEYS_ORDER_DEFAULT
     const val PREF_POPUP_KEYS_HINT_ORDER = POPUP_KEYS_LABEL_DEFAULT
     const val PREF_SHOW_POPUP_HINTS = false
+    const val PREF_SHOW_SYMBOL_HINTS = true
+    const val PREF_FLICK_SYMBOLS = false
+    const val PREF_FLICK_SENSITIVITY = 3 // FlickInput: 1 needs the longest pull, 5 the shortest
     const val PREF_SHOW_TLD_POPUP_KEYS = true
     const val PREF_POPUP_EDIT_ACTIONS = true
     const val PREF_ENTER_KEY_DELAY = 0

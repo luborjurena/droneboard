@@ -6,21 +6,22 @@ import android.graphics.drawable.VectorDrawable
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,14 +35,19 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
+import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.ExpandButton
 import helium314.keyboard.latin.utils.dpToPx
+import helium314.keyboard.settings.preferences.SettingsCard
+import helium314.keyboard.settings.preferences.settingsCard
 
 @Composable
 fun WithSmallTitle(
@@ -54,35 +60,19 @@ fun WithSmallTitle(
     }
 }
 
-@Composable
-fun ActionRow(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
-    content: @Composable RowScope.() -> Unit
-) {
-    val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick)
-    else Modifier
-    Row(
-        modifier = modifier
-            .then(clickableModifier)
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        verticalAlignment = verticalAlignment,
-        content = content
-    )
-}
 
 /** Icon if resource is a vector image, (bitmap) Image otherwise */
 @Composable
 fun IconOrImage(@DrawableRes resId: Int, name: String?, sizeDp: Int) {
     val ctx = LocalContext.current
-    val drawable = ContextCompat.getDrawable(ctx, resId)
-    if (drawable is VectorDrawable)
+    // inflating the drawable only to learn its type is not free; a resource id does not change its type
+    val isVector = remember(resId) { ContextCompat.getDrawable(ctx, resId) is VectorDrawable }
+    if (isVector)
         Icon(painterResource(resId), name, Modifier.size(sizeDp.dp))
     else {
         val px = sizeDp.dpToPx(LocalResources.current)
-        Image(drawable!!.toBitmap(px, px).asImageBitmap(), name)
+        val bitmap = remember(resId, px) { ContextCompat.getDrawable(ctx, resId)!!.toBitmap(px, px).asImageBitmap() }
+        Image(bitmap, name)
     }
 }
 
@@ -141,6 +131,71 @@ fun <T>DropDownField(
                 text = { itemContent(it) },
                 onClick = { expanded = false; onSelected(it) }
             )
+        }
+    }
+}
+
+/**
+ * A setting that picks from a menu, as a settings card (DESIGN.md, "App settings"): [title] on top, the
+ * [itemLabel] of [selectedItem] below it like a description. At the end, on one vertically centred line, the
+ * [itemActions] of the selected item, the expand button and [extraButton], all 48 dp icon buttons.
+ * A tap on the card or on the expand button opens the menu whenever there is an item, also a single one, so its
+ * actions stay reachable. Every menu entry shows its label and its own [itemActions].
+ */
+@Composable
+fun <T> DropDownCard(
+    title: String,
+    items: List<T>,
+    selectedItem: T,
+    onSelected: (T) -> Unit,
+    itemLabel: @Composable (T) -> String,
+    itemActions: (@Composable RowScope.(T) -> Unit)? = null,
+    extraButton: (@Composable RowScope.() -> Unit)? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val canExpand = items.isNotEmpty()
+    Box(
+        Modifier.settingsCard(
+            onClick = if (canExpand) ({ expanded = true }) else null,
+            role = Role.DropdownList,
+            onClickLabel = stringResource(R.string.show_choices)
+        )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SettingsCard.horizontalPadding)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    itemLabel(selectedItem),
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            // the same colour as the trailing buttons of a Preference
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    itemActions?.invoke(this, selectedItem)
+                    ExpandButton(canExpand) { expanded = !expanded }
+                    extraButton?.invoke(this)
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            items.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(itemLabel(item)) },
+                    onClick = { expanded = false; onSelected(item) },
+                    trailingIcon = itemActions?.let { actions ->
+                        { Row(verticalAlignment = Alignment.CenterVertically) { actions(item) } }
+                    }
+                )
+            }
         }
     }
 }

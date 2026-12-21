@@ -60,6 +60,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_THEME_COLORS = "theme_colors";
     public static final String PREF_THEME_COLORS_NIGHT = "theme_colors_night";
     public static final String PREF_THEME_KEY_BORDERS = "theme_key_borders";
+    public static final String PREF_KEY_BOTTOM_EDGE = "key_bottom_edge";
     public static final String PREF_THEME_DAY_NIGHT = "theme_auto_day_night";
     public static final String PREF_USER_COLORS_PREFIX = "user_colors_";
     public static final String PREF_USER_ALL_COLORS_PREFIX = "user_all_colors_";
@@ -76,6 +77,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_DICTATION_USE_BLUETOOTH_MIC = "dictation_use_bluetooth_mic";
     public static final String PREF_DICTATION_BACKSPACE_UNDO = "dictation_backspace_undo";
     public static final String PREF_DICTATION_SEND_PERSONAL_WORDS = "dictation_send_personal_words";
+    public static final String PREF_DICTATION_RECOGNIZER = "dictation_recognizer";
     public static final String PREF_SUGGEST_EMOJIS = "suggest_emojis";
     public static final String PREF_INLINE_EMOJI_SEARCH = "inline_emoji_search";
     public static final String PREF_SHOW_EMOJI_DESCRIPTIONS = "show_emoji_descriptions";
@@ -175,6 +177,9 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_POPUP_KEYS_ORDER = "popup_keys_order";
     public static final String PREF_POPUP_KEYS_HINT_ORDER = "popup_keys_labels_order";
     public static final String PREF_SHOW_POPUP_HINTS = "show_popup_hints";
+    public static final String PREF_SHOW_SYMBOL_HINTS = "show_symbol_hints";
+    public static final String PREF_FLICK_SYMBOLS = "flick_symbols";
+    public static final String PREF_FLICK_SENSITIVITY = "flick_sensitivity";
     public static final String PREF_MORE_POPUP_KEYS = "more_popup_keys";
     public static final String PREF_SHOW_TLD_POPUP_KEYS = "show_tld_popup_keys";
     public static final String PREF_POPUP_EDIT_ACTIONS = "popup_edit_actions";
